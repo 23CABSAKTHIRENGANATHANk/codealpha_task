@@ -1,17 +1,17 @@
-# 🚀 CodeAlpha Web Development Internship
+# 🚀 CodeAlpha Full Stack Developer Internship
 
 <div align="center">
 
-![CodeAlpha](https://img.shields.io/badge/CodeAlpha-Internship-6366f1?style=for-the-badge&logo=graduation-cap&logoColor=white)
+![CodeAlpha](https://img.shields.io/badge/CodeAlpha-Full%20Stack%20Developer-6366f1?style=for-the-badge&logo=graduation-cap&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-Backend-092E20?style=flat-square&logo=django&logoColor=white)
 ![React](https://img.shields.io/badge/React-Frontend-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?style=flat-square&logo=postgresql&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deployed-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
-**This repository contains all the projects completed during the CodeAlpha Web Development Internship.**
+**This repository contains all the projects completed during the CodeAlpha Full Stack Developer Internship.**
 
-*Intern:* **Sakthirenganathan K** &nbsp;|&nbsp; *Program:* **CodeAlpha Web Development**
+*Intern:* **Sakthirenganathan K** &nbsp;|&nbsp; *Program:* **CodeAlpha Full Stack Developer**
 
 </div>
 
@@ -207,7 +207,7 @@ codealpha_task/
 | | |
 |---|---|
 | **Name** | Sakthirenganathan K |
-| **Program** | CodeAlpha Web Development Internship |
+| **Program** | CodeAlpha Full Stack Developer Internship |
 | **GitHub** | [@23CABSAKTHIRENGANATHANk](https://github.com/23CABSAKTHIRENGANATHANk) |
 | **Duration** | June 2026 |
 
@@ -221,6 +221,6 @@ All projects are open source and available under the [MIT License](LICENSE).
 
 <div align="center">
 
-*Built with ❤️ during the CodeAlpha Web Development Internship*
+*Built with ❤️ during the CodeAlpha Full Stack Developer Internship*
 
 </div>

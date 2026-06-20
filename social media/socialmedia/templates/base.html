@@ -1,0 +1,473 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Aetheria — A beautiful, real-time social media platform. Connect, share, and interact with people around the world.">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}Aetheria{% endblock %}</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}?v=1.0.8">
+    
+    <!-- PWA Integration -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#7c3aed">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="{% static 'images/default_profile.png' %}">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                .then(reg => console.log('Service Worker registered! scope:', reg.scope))
+                .catch(err => console.log('Service Worker failed:', err));
+            });
+        }
+    </script>
+
+    <!-- WebSocket and Real-Time Communication -->
+    <script src="{% static 'js/websocket-client.js' %}?v=1.0.1"></script>
+
+    <!-- Firebase Cloud Messaging for Push Notifications -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
+    <script src="{% static 'js/firebase-notifications.js' %}"></script>
+    
+    <!-- Firebase Configuration -->
+    <script>
+        // Firebase configuration (passed from Django settings)
+        window.firebaseConfig = {
+            apiKey: "{{ firebase_api_key|escapejs }}",
+            authDomain: "{{ firebase_auth_domain|escapejs }}",
+            projectId: "{{ firebase_project_id|escapejs }}",
+            storageBucket: "{{ firebase_storage_bucket|escapejs }}",
+            messagingSenderId: "{{ firebase_messaging_sender_id|escapejs }}",
+            appId: "{{ firebase_app_id|escapejs }}",
+            vapidKey: "{{ firebase_vapid_key|escapejs }}",
+        };
+        
+        // Initialize Firebase notifications if user is authenticated
+        if (document.body.getAttribute('data-authenticated-user-id')) {
+            document.addEventListener('DOMContentLoaded', function() {
+                if (typeof AetheriaFirebaseNotifications !== 'undefined') {
+                    const firebaseNotifs = new AetheriaFirebaseNotifications(window.firebaseConfig);
+                    firebaseNotifs.initialize().catch(err => {
+                        console.warn('[Firebase] Initialization skipped or failed:', err.message);
+                    });
+                }
+            });
+        }
+    </script>
+</head>
+<body {% if user.is_authenticated %}data-authenticated-user-id="{{ user.id }}"{% endif %}>
+
+    <!-- Notification Toast Container -->
+    <div id="notification-toast-container" class="notification-toast-container"></div>
+
+    {% if user.is_authenticated %}
+    <!-- Connection Status Indicator -->
+    <div class="connection-status-indicator" data-ws-status="disconnected" style="position: fixed; top: 10px; right: 10px; z-index: 9998;">
+        <span class="connection-status-dot"></span>
+        <span class="connection-status-text">Disconnected</span>
+    </div>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+        <!-- Dashboard Layout for Authenticated Users -->
+        <div class="app-container">
+            
+            <!-- Mobile Top Bar (Native App Style — Premium 3-col layout) -->
+            <div class="mobile-top-bar mobile-show-flex" style="display:none;">
+
+                <!-- Left: Bolt Logo Icon -->
+                <a href="{% url 'feed' %}" class="mtb-logo-icon" aria-label="Aetheria Home">
+                    <i class="fa-solid fa-bolt"></i>
+                </a>
+
+                <!-- Centre: Brand Name -->
+                <span class="mtb-brand-name">Aetheria</span>
+
+                <!-- Right: Actions -->
+                <div class="mtb-actions">
+                    <button id="theme-toggle-btn-mobile" class="mtb-action-btn" aria-label="Toggle theme">
+                        <i class="fas fa-sun"></i>
+                    </button>
+                    <a href="{% url 'notifications' %}" class="mtb-action-btn" aria-label="Notifications" style="position:relative;">
+                        <i class="fas fa-bell"></i>
+                        <span id="mtb-notif-dot" style="display:none;position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--accent-3);border:2px solid rgba(5,6,15,0.9);"></span>
+                    </a>
+                </div>
+
+            </div>
+            
+            <!-- Left Sidebar (Navigation) -->
+            <aside class="sidebar-left">
+                <div>
+                    <div class="logo-section">
+                        <div class="logo-icon">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <span class="logo-text">Aetheria</span>
+                    </div>
+                    
+                    <nav class="nav-menu">
+                        <a href="{% url 'feed' %}" id="nav-home"
+                            class="nav-item {% if request.resolver_match.url_name == 'feed' or request.resolver_match.url_name == 'post_detail' %}active{% endif %}">
+                            <i class="fas fa-home"></i>
+                            <span class="nav-text">Home</span>
+                        </a>
+                        <a href="{% url 'explore' %}" id="nav-explore"
+                            class="nav-item {% if request.resolver_match.url_name == 'explore' or request.resolver_match.url_name == 'hashtag_feed' or request.resolver_match.url_name == 'search_posts' %}active{% endif %}">
+                            <i class="fas fa-compass"></i>
+                            <span class="nav-text">Explore</span>
+                        </a>
+                        <a href="{% url 'explore_communities' %}" id="nav-communities"
+                            class="nav-item {% if request.resolver_match.url_name == 'explore_communities' or request.resolver_match.url_name == 'community_detail' %}active{% endif %}">
+                            <i class="fas fa-users"></i>
+                            <span class="nav-text">Communities</span>
+                        </a>
+                        <a href="{% url 'search_users' %}" id="nav-search"
+                            class="nav-item {% if request.resolver_match.url_name == 'search_users' %}active{% endif %}">
+                            <i class="fas fa-search"></i>
+                            <span class="nav-text">Search</span>
+                        </a>
+                        <a href="{% url 'notifications' %}" id="nav-notifications"
+                            class="nav-item {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" style="position:relative;">
+                            <i class="fas fa-bell"></i>
+                            <span class="nav-text">Notifications</span>
+                            <span id="nav-notifications-badge" class="notification-badge" style="display: none;">0</span>
+                        </a>
+                        <a href="{% url 'messages_inbox' %}" id="nav-messages"
+                            class="nav-item {% if request.resolver_match.url_name == 'messages_inbox' or request.resolver_match.url_name == 'messages_chat' %}active{% endif %}" style="position:relative;">
+                            <i class="fas fa-paper-plane"></i>
+                            <span class="nav-text">Messages</span>
+                            <span id="nav-messages-badge" class="notification-badge" style="display: none; background: linear-gradient(135deg,#7c3aed,#0ea5e9);">0</span>
+                        </a>
+
+
+                        <a href="{% url 'profile' user_id=request.user.id %}" id="nav-profile"
+                            class="nav-item {% if request.resolver_match.url_name == 'edit_profile' %}active{% elif request.resolver_match.url_name == 'profile' and profile_user.id == request.user.id %}active{% endif %}">
+                            <i class="fas fa-user"></i>
+                            <span class="nav-text">Profile</span>
+                        </a>
+
+                        <!-- Mobile-only Logout -->
+                        <a href="{% url 'logout' %}" class="nav-item mobile-show-flex" style="display:none; color:var(--accent-danger);">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </a>
+                    </nav>
+                </div>
+                
+                <div>
+                    <!-- Theme Toggle -->
+                    <div class="theme-toggle-container">
+                        <button id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle theme">
+                            <i id="theme-toggle-icon" class="fas fa-sun"></i>
+                            <span id="theme-toggle-text" class="theme-toggle-text">Light Mode</span>
+                        </button>
+                    </div>
+                    
+                    <!-- User Profile Footer Summary -->
+                    <div class="user-profile-summary">
+                        <a href="{% url 'profile' user_id=request.user.id %}" class="user-avatar-container" title="{{ request.user.username }}'s Profile">
+                            <img src="{% if request.user.profile.profile_image %}{{ request.user.profile.profile_image.url }}{% else %}{% static 'images/default_profile.png' %}{% endif %}"
+                                class="user-avatar" alt="{{ request.user.username }}">
+                        </a>
+                        <div class="user-info-text">
+                            <span class="user-name">{{ request.user.username }}</span>
+                            <a href="{% url 'logout' %}" class="user-handle" style="color:var(--accent-danger);font-weight:600;">
+                                <i class="fas fa-sign-out-alt" style="font-size:0.8rem;"></i> Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            
+            <!-- Center Content Area -->
+            <main class="feed-column">
+                {% block content %}{% endblock %}
+            </main>
+            
+            <!-- Right Sidebar (Suggestions & Stats) -->
+            <aside class="sidebar-right">
+                {% block sidebar_right %}
+                    <!-- Trending Hashtags Card -->
+                    {% if trending_hashtags %}
+                    <div class="trending-card glass-panel">
+                        <h3 class="card-title">
+                            <i class="fas fa-fire-alt" style="background:linear-gradient(135deg,#f97316,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;"></i>
+                            Trending
+                        </h3>
+                        <div class="trending-list">
+                            {% for tag in trending_hashtags %}
+                            <a href="{% url 'hashtag_feed' tag=tag.name %}" class="trending-item">
+                                <span class="trending-rank">#{{ forloop.counter }}</span>
+                                <div class="trending-info">
+                                    <span class="trending-tag">#{{ tag.name }}</span>
+                                    <span class="trending-count">{{ tag.post_count }} post{{ tag.post_count|pluralize }}</span>
+                                </div>
+                                <i class="fas fa-chevron-right trending-arrow"></i>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Who to Follow -->
+                    <div class="suggestions-card glass-panel">
+                        <h3 class="card-title">Who to Follow</h3>
+                        <div class="suggestions-list">
+                            {% if suggestions %}
+                                {% for suggest_user in suggestions %}
+                                    <div class="suggestion-item">
+                                        <div class="suggestion-user">
+                                            <a href="{% url 'profile' user_id=suggest_user.id %}" class="user-avatar-container" style="width:38px;height:38px;">
+                                                <img src="{% if suggest_user.profile.profile_image %}{{ suggest_user.profile.profile_image.url }}{% else %}{% static 'images/default_profile.png' %}{% endif %}"
+                                                    class="user-avatar" alt="{{ suggest_user.username }}">
+                                            </a>
+                                            <div class="suggestion-info">
+                                                <a href="{% url 'profile' user_id=suggest_user.id %}" class="suggestion-name">{{ suggest_user.username }}</a>
+                                                <span class="suggestion-username">@{{ suggest_user.username|lower }}</span>
+                                            </div>
+                                        </div>
+                                        <button class="follow-btn follow-toggle-btn" data-user-id="{{ suggest_user.id }}" id="follow-btn-{{ suggest_user.id }}">Follow</button>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div style="text-align:center;padding:1.5rem 0;color:var(--text-secondary);font-size:0.88rem;">
+                                    <i class="fas fa-users" style="font-size:1.8rem;display:block;margin-bottom:0.6rem;opacity:0.3;"></i>
+                                    No suggestions available
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Footer Credits -->
+                    <div style="padding: 0 0.5rem; color: var(--text-muted); font-size: 0.77rem; line-height: 1.7;">
+                        <p>© 2026 Aetheria Inc. · <a href="#" style="color:var(--text-muted);">Privacy</a> · <a href="#" style="color:var(--text-muted);">Terms</a></p>
+                    </div>
+                {% endblock %}
+            </aside>
+        </div>
+    {% else %}
+        <!-- Simple Layout for Unauthenticated Users -->
+        <main>
+            {% block auth_content %}{% endblock %}
+        </main>
+    {% endif %}
+
+    <!-- Capacitor Plugins -->
+    <script src="{% static 'js/capacitor_bundle.js' %}"></script>
+    <script>
+        if (typeof window !== 'undefined' && window.initPushNotifications) {
+            document.addEventListener('DOMContentLoaded', () => {
+                window.initPushNotifications();
+            });
+        }
+    </script>
+
+    <!-- Core Scripts -->
+    <script src="{% static 'js/main.js' %}?v=1.0.5"></script>
+
+    <!-- Real-Time Notification WebSocket Client -->
+    {% if user.is_authenticated %}
+    <script>
+    (function() {
+        const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProtocol}//${location.host}/ws/notifications/`;
+        let notifSocket = null;
+        let reconnectDelay = 3000;
+
+        function escapeHtml(unsafe) {
+            return (unsafe || '').toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function safeAssetUrl(url) {
+            if (!url) return '';
+            try {
+                const parsed = new URL(url, window.location.origin);
+                if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+                if (parsed.origin !== window.location.origin && !parsed.hostname.endsWith('cloudinary.com')) return '';
+                return parsed.href;
+            } catch (error) {
+                return '';
+            }
+        }
+
+        window.aetheriaPlayNotificationSound = function() {
+            const soundEnabled = localStorage.getItem('aetheria_sound_enabled') !== 'false';
+            if (!soundEnabled) return;
+
+            const fallbackTone = () => {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContext) return;
+                    const ctx = new AudioContext();
+                    const oscillator = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(880, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
+                    oscillator.connect(gain);
+                    gain.connect(ctx.destination);
+                    oscillator.start();
+                    oscillator.stop(ctx.currentTime + 0.24);
+                } catch (error) {
+                    console.warn('Notification tone failed', error);
+                }
+            };
+
+            try {
+                const audio = new Audio('/static/sounds/notification.mp3');
+                audio.volume = 0.5;
+                audio.play().catch(fallbackTone);
+            } catch (error) {
+                fallbackTone();
+            }
+        };
+
+        function connectNotifSocket() {
+            notifSocket = new WebSocket(wsUrl);
+
+            notifSocket.onopen = () => {
+                reconnectDelay = 3000; // reset backoff on success
+            };
+
+            notifSocket.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                
+                if (data.type === 'user_status') {
+                    const statusEvent = new CustomEvent('userStatusChanged', { detail: data });
+                    window.dispatchEvent(statusEvent);
+                    return;
+                }
+
+                if (data.type !== 'notification') return;
+
+                // 1. Update the appropriate nav badge
+                if (data.notification_type === 'message') {
+                    const msgBadge = document.getElementById('nav-messages-badge');
+                    if (msgBadge && data.unread_count !== undefined && data.unread_count !== '') {
+                        msgBadge.textContent = data.unread_count;
+                        msgBadge.style.display = 'block';
+                    }
+                } else {
+                    const badge = document.getElementById('nav-notifications-badge');
+                    if (badge && data.unread_count !== undefined && data.unread_count !== '') {
+                        badge.textContent = data.unread_count;
+                        badge.style.display = 'block';
+                    }
+                }
+                const mtbDot = document.getElementById('mtb-notif-dot');
+                if (mtbDot) mtbDot.style.display = 'block';
+
+                // Prevent toast if actively looking at the chat thread with this specific sender
+                const currentPath = window.location.pathname;
+                const isChattingWithSender = (
+                    data.notification_type === 'message' &&
+                    (currentPath === `/messages/${data.sender_id}/` || currentPath === `/messages/room/${data.room_id}/`)
+                );
+
+                if (!isChattingWithSender) {
+                    // 2. Show toast popup
+                    showNotifToast(data);
+
+                    // 3. Vibrate on mobile and play sound
+                    if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+                    window.aetheriaPlayNotificationSound();
+
+                    // 4. Native Browser Push if hidden
+                    if (document.hidden && Notification.permission === 'granted') {
+                        new Notification(data.sender_username, {
+                            body: data.message,
+                            icon: data.sender_avatar || '/static/images/default_profile.png'
+                        });
+                    }
+                }
+            };
+
+            notifSocket.onclose = () => {
+                // Auto-reconnect with exponential backoff
+                setTimeout(connectNotifSocket, reconnectDelay);
+                reconnectDelay = Math.min(reconnectDelay * 1.5, 30000);
+            };
+
+            notifSocket.onerror = () => notifSocket.close();
+        }
+
+        function showNotifToast(data) {
+            const typeIcons = {
+                like: '❤️', comment: '💬', follow: '👤',
+                follow_request: '🔔', follow_accept: '✅', react: '😍', message: '💬'
+            };
+            const icon = typeIcons[data.notification_type] || '🔔';
+            const avatarUrl = safeAssetUrl(data.sender_avatar);
+            const avatarHtml = avatarUrl
+                ? `<img src="${avatarUrl}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;">`
+                : `<span style="width:32px;height:32px;border-radius:50%;background:var(--grad-brand);display:flex;align-items:center;justify-content:center;font-size:0.9rem;">${icon}</span>`;
+
+            const toast = document.createElement('div');
+            toast.className = 'glass-panel notif-toast';
+            toast.style.cssText = `
+                position:fixed; top:72px; right:1.25rem; z-index:9999;
+                display:flex; align-items:center; gap:0.75rem;
+                padding:0.75rem 1rem; max-width:320px; min-width:240px;
+                border:1px solid rgba(124,58,237,0.3);
+                box-shadow:0 12px 40px rgba(124,58,237,0.25);
+                border-radius:14px; cursor:pointer;
+                animation:slideInRight 0.25s cubic-bezier(0.16,1,0.3,1);
+                background:var(--glass-bg); backdrop-filter:blur(20px);
+            `;
+            toast.innerHTML = `
+                ${avatarHtml}
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.85rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        ${escapeHtml(data.sender_username)}
+                    </div>
+                    <div style="font-size:0.78rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        ${escapeHtml(data.message)}
+                    </div>
+                </div>
+                <span style="font-size:1.1rem;">${icon}</span>
+            `;
+            toast.onclick = () => {
+                if (data.notification_type === 'message' && data.room_id) {
+                    window.location.href = `/messages/room/${data.room_id}/`;
+                } else if (data.notification_type === 'message' && data.sender_id) {
+                    window.location.href = `/messages/${data.sender_id}/`;
+                } else {
+                    window.location.href = '/notifications/';
+                }
+            };
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 250);
+            }, 4500);
+        }
+
+        // Start connection when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            connectNotifSocket();
+            if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+                Notification.requestPermission();
+            }
+        });
+    })();
+    </script>
+    {% endif %}
+</body>
+</html>

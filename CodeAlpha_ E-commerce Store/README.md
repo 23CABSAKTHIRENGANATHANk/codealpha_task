@@ -1,0 +1,221 @@
+# 🛒 CodeAlpha E-commerce Store
+
+<div align="center">
+
+![E-commerce Store](https://img.shields.io/badge/CodeAlpha-E--commerce%20Store-6366f1?style=for-the-badge&logo=shopify&logoColor=white)
+![Django](https://img.shields.io/badge/Django-4.2+-092E20?style=flat-square&logo=django&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?style=flat-square&logo=postgresql&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deployed-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+
+**A full-featured, production-ready e-commerce web application built with Django.**
+
+[Live Demo](https://codealpha-e-commerce-store.vercel.app) · [Report Bug](https://github.com/23CABSAKTHIRENGANATHANk/CodeAlpha_E-commerce-Store/issues) · [GitHub](https://github.com/23CABSAKTHIRENGANATHANk/CodeAlpha_E-commerce-Store)
+
+</div>
+
+---
+
+## 📋 Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Screenshots](#screenshots)
+- [Author](#author)
+
+---
+
+## 🌟 Overview
+
+CodeAlpha E-commerce Store is a fully functional online shopping platform developed as part of the **CodeAlpha Internship Program**. It supports product browsing, user authentication, cart management, wishlist, order placement with shipping details, and an admin dashboard — all powered by Django's robust backend framework.
+
+---
+
+## ✨ Features
+
+### 🔐 Authentication
+- User Registration, Login & Logout
+- Session-based authentication
+- Protected routes for authenticated users
+
+### 🛍️ Product Management
+- Browse all products with category filtering
+- Full-text product search (by name & description)
+- Product detail pages with related product suggestions
+- Product image support (upload or external URL)
+- Stock tracking per product
+
+### 🛒 Shopping Cart
+- Add / remove / update product quantities
+- Cart persisted per user session
+- Real-time cart count in navigation
+
+### ❤️ Wishlist
+- Add/remove products to personal wishlist
+- Heart icon toggle on product cards
+- Dedicated wishlist management page
+
+### 📦 Order Management
+- Full checkout flow with shipping details
+- Order status tracking: `Pending → Confirmed → Shipped → Delivered`
+- View order history per user
+
+### 🗂️ Categories
+- Products organized into categories
+- Category-based filtering on home page
+
+### 🔧 Admin Dashboard
+- Manage products, categories, orders & users
+- Django Admin panel with full CRUD support
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Backend Framework** | Django 4.2+ |
+| **Database** | SQLite (Dev) / PostgreSQL (Prod) |
+| **ORM** | Django ORM |
+| **Image Handling** | Pillow |
+| **DB URL Parsing** | dj-database-url |
+| **Deployment** | Vercel |
+| **Frontend** | Django Templates, HTML5, CSS3, JavaScript |
+| **Admin** | Django Admin |
+
+---
+
+## 📁 Project Structure
+
+```
+CodeAlpha_E-commerce-Store/
+├── ecommerce/                  # Main Django project
+│   ├── ecommerce/              # Project settings & URLs
+│   │   ├── settings.py
+│   │   ├── urls.py
+│   │   └── wsgi.py
+│   ├── store/                  # Core e-commerce app
+│   │   ├── models.py           # Category, Product, Order, OrderItem, Wishlist
+│   │   ├── views.py            # All business logic views
+│   │   ├── urls.py             # URL routing
+│   │   ├── forms.py            # Registration, checkout & search forms
+│   │   ├── admin.py            # Admin panel config
+│   │   ├── templates/          # Django HTML templates
+│   │   └── static/             # CSS, JS, images
+│   ├── manage.py
+│   ├── requirements.txt
+│   └── seed_data.py            # Sample product seeder
+├── vercel.json                 # Vercel deployment config
+└── README.md
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Python 3.10+
+- pip
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/23CABSAKTHIRENGANATHANk/CodeAlpha_E-commerce-Store.git
+cd CodeAlpha_E-commerce-Store/ecommerce
+```
+
+### 2. Create a Virtual Environment
+
+```bash
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# macOS / Linux
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Apply Migrations
+
+```bash
+python manage.py migrate
+```
+
+### 5. Seed Sample Data (Optional)
+
+```bash
+python seed_data.py
+```
+
+### 6. Create Admin User
+
+```bash
+python manage.py createsuperuser
+```
+
+### 7. Run the Development Server
+
+```bash
+python manage.py runserver
+```
+
+Open your browser and visit: **http://127.0.0.1:8000/**
+
+Admin panel: **http://127.0.0.1:8000/admin/**
+
+---
+
+## ⚙️ Environment Variables
+
+For production, create a `.env` file in the `ecommerce/` directory:
+
+```env
+SECRET_KEY=your-django-secret-key
+DEBUG=False
+DATABASE_URL=postgresql://user:password@host:5432/dbname
+ALLOWED_HOSTS=your-domain.com
+```
+
+---
+
+## 📊 Database Models
+
+| Model | Description |
+|---|---|
+| `Category` | Product categories |
+| `Product` | Products with price, image, stock & category |
+| `Order` | Customer orders with shipping info & status |
+| `OrderItem` | Individual items within an order |
+| `Wishlist` | User's saved products |
+
+---
+
+## 🎓 About This Project
+
+This project was built as **Task 1** of the **CodeAlpha Web Development Internship**. It demonstrates real-world Django development skills including authentication, database modeling, CRUD operations, and deployment.
+
+---
+
+## 👤 Author
+
+**Sakthirenganathan K**
+- GitHub: [@23CABSAKTHIRENGANATHANk](https://github.com/23CABSAKTHIRENGANATHANk)
+- Internship: CodeAlpha Web Development
+
+---
+
+## 📄 License
+
+This project is open source and available under the [MIT License](LICENSE).
